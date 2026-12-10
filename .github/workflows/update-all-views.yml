@@ -1,0 +1,84 @@
+name: Update All Views
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashboard-update-views
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update ${{ matrix.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 400
+
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        repository:
+          - September-Seeding
+          - October-Seeding
+          - November-Seeding
+
+    env:
+      GH_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
+      REPO: aigsam21/${{ matrix.repository }}
+
+    steps:
+      - name: Update TikTok views
+        run: |
+          gh workflow run update-tiktok.yml \
+            --repo "$REPO" \
+            --ref main \
+            -f test_mode=false \
+            -f missing_only=false
+
+      - name: Wait for TikTok update
+        run: |
+          sleep 20
+          RUN_ID=$(gh run list \
+            --repo "$REPO" \
+            --workflow update-tiktok.yml \
+            --branch main \
+            --event workflow_dispatch \
+            --limit 1 \
+            --json databaseId \
+            --jq '.[0].databaseId')
+
+          test -n "$RUN_ID"
+
+          gh run watch "$RUN_ID" \
+            --repo "$REPO" \
+            --exit-status
+
+      - name: Update Instagram views
+        if: ${{ !cancelled() }}
+        run: |
+          gh workflow run update-instagram.yml \
+            --repo "$REPO" \
+            --ref main \
+            -f test_mode=false
+
+      - name: Wait for Instagram update
+        if: ${{ !cancelled() }}
+        run: |
+          sleep 20
+          RUN_ID=$(gh run list \
+            --repo "$REPO" \
+            --workflow update-instagram.yml \
+            --branch main \
+            --event workflow_dispatch \
+            --limit 1 \
+            --json databaseId \
+            --jq '.[0].databaseId')
+
+          test -n "$RUN_ID"
+
+          gh run watch "$RUN_ID" \
+            --repo "$REPO" \
+            --exit-status
