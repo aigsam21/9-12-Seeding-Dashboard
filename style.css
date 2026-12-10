@@ -1,369 +1,506 @@
-'use strict';
-
-const months=[
-  ['09','September-Seeding'],
-  ['10','October-Seeding'],
-  ['11','November-Seeding']
-];
-
-const base='https://aigsam21.github.io/';
-const updateUrl='https://github.com/aigsam21/9-12-Seeding-Dashboard/actions/workflows/update-all-views.yml';
-
-const root=document.querySelector('#report');
-const fmt=n=>Number.isFinite(n)?n.toLocaleString('ko-KR'):'—';
-
-const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({
-  '&':'&amp;',
-  '<':'&lt;',
-  '>':'&gt;',
-  '"':'&quot;',
-  "'":'&#39;'
-}[c]));
-
-const updateButton=`
-<a class="update-views-btn"
-   href="${updateUrl}"
-   target="_blank"
-   rel="noopener noreferrer">
-  <svg width="14" height="14" viewBox="0 0 24 24"
-       fill="none" stroke="currentColor"
-       stroke-width="2" stroke-linecap="round"
-       stroke-linejoin="round" aria-hidden="true">
-    <path d="M20 7v5h-5"/>
-    <path d="M4 17v-5h5"/>
-    <path d="M6.1 7a7 7 0 0 1 11.5-1L20 12"/>
-    <path d="M4 12l2.4 6A7 7 0 0 0 17.9 17"/>
-  </svg>
-  Update views
-</a>`;
-
-const card=(label,n,cls='',extra='')=>`
-<div class="metric ${cls}">
-  <small>${label}</small>
-  <strong>${fmt(n)}</strong>
-  ${extra}
-</div>`;
-
-const section=(n,title,body)=>`
-<section>
-  <h2><b>${n}</b>${title}</h2>
-  ${body}
-</section>`;
-
-const table=(heads,rows,kpi=false)=>`
-<div class="scroll">
-<table>
-<thead>
-<tr>
-${heads.map((x,i)=>`
-<th>${esc(x)}
-${kpi&&i>0?'<small class="kpi-sub">콘텐츠 / 크리에이터</small>':''}
-</th>`).join('')}
-</tr>
-</thead>
-<tbody>
-${rows.map(r=>`
-<tr${r[0]==='TOTAL'?' class="total"':''}>
-${r.map(x=>`<td>${esc(x)}</td>`).join('')}
-</tr>`).join('')}
-</tbody>
-</table>
-</div>`;
-
-async function get(url){
-  const r=await fetch(url,{cache:'no-store'});
-  if(!r.ok)throw Error(r.status);
-  return r;
+:root {
+  --gold: #b58e50;
+  --ink: #171717;
+  --line: #dedede;
 }
 
-function list(x){
-  return Array.isArray(x)
-    ?x
-    :Array.isArray(x?.videos)
-      ?x.videos
-      :null;
+* {
+  box-sizing: border-box;
 }
 
-async function monthData([month,repo]){
+body {
+  margin: 0;
+  color: var(--ink);
+  background: white;
+  font: 14px/1.6 Arial, "Noto Sans KR", sans-serif;
+}
 
-  const url=base+repo+'/';
+main {
+  max-width: 1440px;
+  margin: auto;
+  padding: 40px 32px 80px;
+}
 
-  const result={
-    month,
-    repo,
-    data:null,
-    views:null
-  };
+header {
+  border-bottom: 2px solid;
+  padding: 20px 0;
+}
 
-  try{
-    const raw=await (await get(url+'data.js')).text();
+header small {
+  color: var(--gold);
+  letter-spacing: 3px;
+  font-weight: bold;
+}
 
-    const m=raw.match(
-      /\b(?:const|let|var)\s+DATA\s*=\s*([\s\S]*?)\s*;?\s*$/
-    );
+h1 {
+  font-size: 36px;
+  margin: 12px 0;
+}
 
-    if(!m)throw Error('DATA');
+.brand {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
 
-    const d=JSON.parse(m[1].replace(/;\s*$/,''));
+.brand b {
+  font-size: 20px;
+}
 
-    if(!Array.isArray(d.total)||!d.total.every(Number.isFinite)){
-      throw Error('total');
-    }
+.brand span,
+header p,
+.note {
+  color: #777;
+  font-size: 12px;
+}
 
-    result.data=d;
+nav {
+  display: flex;
+  gap: 8px;
+  background: #f4f4f4;
+  padding: 8px;
+  border-radius: 8px;
+  margin: 28px 0 35px;
+}
 
-  }catch(e){
-    console.warn(repo,'data',e);
+button {
+  flex: 1;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  padding: 14px;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button.active {
+  background: var(--gold);
+  color: white;
+}
+
+section {
+  margin: 0 0 40px;
+}
+
+h2 {
+  font-size: 22px;
+}
+
+h2 b {
+  background: #171717;
+  color: white;
+  padding: 6px 9px;
+  border-radius: 5px;
+  margin-right: 12px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(170px,1fr));
+  gap: 14px;
+}
+
+.metric {
+  border: 1px solid var(--line);
+  padding: 24px;
+  border-radius: 8px;
+}
+
+.metric small {
+  display: block;
+  color: #777;
+}
+
+.metric strong {
+  font-size: 30px;
+}
+
+.metric.black {
+  background: #171717;
+  color: white;
+}
+
+.metric.black small {
+  color: #ccc;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  border-top: 1px solid;
+}
+
+th,
+td {
+  padding: 14px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+th {
+  background: #f2f2f2;
+}
+
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+
+tr.total {
+  background: #171717;
+  color: white;
+  font-weight: bold;
+}
+
+.chart {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 24px;
+}
+
+.bars {
+  display: grid;
+  gap: 14px;
+}
+
+.barrow {
+  display: grid;
+  grid-template-columns: 45px 1fr 70px;
+  align-items: center;
+  gap: 12px;
+}
+
+.track {
+  background: #eee;
+  height: 18px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.fill {
+  background: var(--gold);
+  height: 100%;
+}
+
+.fill.gray {
+  background: #777;
+}
+
+.report-frame {
+  width: 100%;
+  height: 85vh;
+  min-height: 650px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.report-link {
+  color: #946d32;
+  display: inline-block;
+  margin-bottom: 12px;
+}
+
+.note {
+  margin: 12px 0;
+}
+
+.error {
+  color: #a33a3a;
+}
+
+/* OVERVIEW — CENTERED LAYOUT */
+
+body.overview main {
+  max-width: 1100px;
+  padding: 30px 24px 60px;
+  margin: 0 auto;
+}
+
+body.overview header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 20px;
+  align-items: center;
+  padding: 0 0 20px;
+}
+
+body.overview header small {
+  grid-column: 1/-1;
+  font-size: 10px;
+  margin-bottom: 5px;
+}
+
+body.overview h1 {
+  font-size: 28px;
+  margin: 5px 0;
+}
+
+body.overview .brand {
+  grid-column: 2;
+  grid-row: 2;
+  gap: 14px;
+}
+
+body.overview header p {
+  grid-column: 1/-1;
+  margin: 5px 0 0;
+  font-size: 12px;
+}
+
+/* NAVIGATION */
+
+body.overview nav {
+  margin: 20px 0 26px;
+  padding: 5px;
+}
+
+body.overview button {
+  padding: 10px;
+}
+
+/* SECTIONS */
+
+body.overview section {
+  margin: 0 0 26px;
+}
+
+body.overview h2 {
+  font-size: 18px;
+  margin: 0 0 14px;
+}
+
+body.overview h2 b {
+  padding: 4px 8px;
+  margin-right: 10px;
+}
+
+/* KPI CARDS */
+
+body.overview .metrics {
+  gap: 14px;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+}
+
+body.overview .metric {
+  padding: 20px;
+  min-height: 145px;
+}
+
+body.overview .metric small {
+  font-size: 12px;
+}
+
+body.overview .metric strong {
+  display: block;
+  font-size: 29px;
+  line-height: 1.3;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+
+body.overview .note {
+  margin: 10px 0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* UPDATE VIEWS BUTTON */
+
+.update-views-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: var(--gold);
+  color: #fff;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 15px;
+  margin-top: 12px;
+  border-radius: 5px;
+  transition: background .2s ease;
+}
+
+.update-views-btn:hover {
+  background: #96723d;
+}
+
+.update-views-btn:focus-visible {
+  outline: 2px solid #171717;
+  outline-offset: 3px;
+}
+
+.update-views-btn svg {
+  flex-shrink: 0;
+}
+
+/* TABLES */
+
+body.overview th,
+body.overview td {
+  padding: 12px 10px;
+  font-size: 13px;
+}
+
+.kpi-sub {
+  display: block;
+  font-size: 10px;
+  font-weight: 400;
+  color: #777;
+  line-height: 1.4;
+  margin-top: 4px;
+}
+
+/* MAIN GRID */
+
+body.overview .overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1.15fr) minmax(0,1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.chart-pair {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+/* CHARTS */
+
+body.overview .chart {
+  padding: 16px;
+}
+
+body.overview .bars {
+  gap: 12px;
+}
+
+body.overview .track {
+  height: 14px;
+}
+
+body.overview .barrow {
+  gap: 10px;
+  grid-template-columns: 35px minmax(0,1fr) 48px;
+  font-size: 12px;
+}
+
+body.overview .viewrow {
+  grid-template-columns: 35px minmax(0,1fr) 78px;
+}
+
+.barrow span {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:850px) {
+
+  body.overview .overview-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
   }
 
-  const metrics=await Promise.allSettled(
-    ['metrics.json','instagram_metrics.json'].map(async file=>{
-
-      const a=list(await (await get(url+file)).json());
-
-      if(!a)throw Error('metrics format');
-
-      const valid=a.filter(v=>
-        typeof v.views==='number'&&
-        Number.isFinite(v.views)&&
-        v.views>=0
-      );
-
-      return {
-        sum:valid.reduce((s,v)=>s+v.views,0),
-        count:valid.length
-      };
-
-    })
-  );
-
-  const ok=metrics
-    .filter(x=>x.status==='fulfilled')
-    .map(x=>x.value);
-
-  result.views=ok.some(x=>x.count)
-    ?ok.reduce((s,x)=>s+x.sum,0)
-    :null;
-
-  result.partial=ok.length!==2;
-
-  return result;
-}
-
-let generation=0;
-
-async function show(month){
-
-  const token=++generation;
-
-  document.body.classList.toggle(
-    'overview',
-    month==='all'
-  );
-
-  document.querySelectorAll('nav button').forEach(b=>{
-
-    b.classList.toggle(
-      'active',
-      b.dataset.month===month
-    );
-
-    b.setAttribute(
-      'aria-pressed',
-      String(b.dataset.month===month)
-    );
-
-  });
-
-  if(month!=='all'){
-
-    const entry=months.find(x=>x[0]===month);
-
-    if(!entry)return;
-
-    const url=base+entry[1]+'/';
-
-    root.innerHTML=`
-      <a class="report-link"
-         href="${url}"
-         target="_blank"
-         rel="noopener">
-         ${Number(month)}월 보고서 새 창에서 열기 ↗
-      </a>
-      <iframe class="report-frame"
-              title="${Number(month)}월 시딩 보고서"
-              src="${url}">
-      </iframe>`;
-
-    return;
+  body.overview header {
+    display: block;
   }
 
-  root.textContent='데이터 로딩 중...';
+  body.overview .brand {
+    justify-content: space-between;
+  }
 
-  const results=await Promise.all(
-    months.map(monthData)
-  );
-
-  if(token!==generation)return;
-
-  const available=results.filter(x=>x.data);
-
-  const sum=i=>available.length===months.length
-    ?available.reduce((s,x)=>s+x.data.total[i],0)
-    :null;
-
-  const viewTotal=results.every(
-    x=>x.views!==null&&!x.partial
-  )
-    ?results.reduce((s,x)=>s+x.views,0)
-    :null;
-
-  const rows=results.map(x=>[
-    Number(x.month)+'월',
-    fmt(x.data?.total?.[1]),
-    fmt(x.data?.total?.[0]),
-    fmt(x.views)+(x.partial&&x.views!==null?' *':'')
-  ]);
-
-  rows.push([
-    'TOTAL',
-    fmt(sum(1)),
-    fmt(sum(0)),
-    fmt(viewTotal)
-  ]);
-
-  const max=Math.max(
-    1,
-    ...available.map(x=>x.data.total[1])
-  );
-
-  const bars=results.map(x=>`
-    <div class="barrow">
-      <b>${Number(x.month)}월</b>
-      <div class="track">
-        <div class="fill"
-             style="width:${(x.data?.total?.[1]??0)/max*100}%">
-        </div>
-      </div>
-      <span>${fmt(x.data?.total?.[1])}</span>
-    </div>
-  `).join('');
-
-  const viewMax=Math.max(
-    1,
-    ...results.map(x=>x.views??0)
-  );
-
-  const viewBars=results.map(x=>`
-    <div class="barrow viewrow">
-      <b>${Number(x.month)}월</b>
-      <div class="track">
-        <div class="fill gray"
-             style="width:${(x.views??0)/viewMax*100}%">
-        </div>
-      </div>
-      <span>
-        ${fmt(x.views)}${x.partial&&x.views!==null?' *':''}
-      </span>
-    </div>
-  `).join('');
-
-  const owners=[
-    '강미경',
-    '신유',
-    '유연식'
-  ];
-
-  const ownerRows=owners.map(name=>[
-    name,
-    ...results.map(x=>{
-      const r=x.data?.owner?.find(r=>r[0]===name);
-      return r?`${fmt(r[2])} / ${fmt(r[1])}`:'—';
-    })
-  ]);
-
-  root.innerHTML=
-
-    section(
-      '01',
-      '9–11월 통합 현황',
-      `
-      <div class="metrics">
-        ${card('월별 콘텐츠 합계',sum(1),'black')}
-        ${card('월별 크리에이터 합계',sum(0))}
-        ${card('수집 조회수 합계',viewTotal,'views-card',updateButton)}
-      </div>
-      <p class="note">
-        월별 합계 기준 · 월간 중복 크리에이터 및 콘텐츠는 제거하지 않음 · 조회수는 TikTok 및 Instagram 수집 데이터 기준
-      </p>
-      `
-    )
-
-    +`
-
-    <div class="overview-grid">
-
-      ${section(
-        '02',
-        '월별 콘텐츠 및 크리에이터 현황',
-        table(
-          ['월','콘텐츠','크리에이터','조회수'],
-          rows
-        )+`
-        <p class="note">
-          —: 데이터 미확인 또는 형식 불일치 · *: 일부 플랫폼 데이터만 확인
-        </p>`
-      )}
-
-      <div class="chart-pair">
-
-        ${section(
-          '03',
-          '월별 콘텐츠 추이',
-          `<div class="chart bars">${bars}</div>`
-        )}
-
-        ${section(
-          '04',
-          '월별 조회수 추이',
-          `<div class="chart bars">${viewBars}</div>`
-        )}
-
-      </div>
-
-    </div>
-
-    `
-
-    +section(
-      '05',
-      '담당자별 월간 KPI',
-      table(
-        [
-          '담당자',
-          ...months.map(([m])=>Number(m)+'월')
-        ],
-        ownerRows,
-        true
-      )
-    );
-
-  if(available.length!==months.length){
-
-    root.insertAdjacentHTML(
-      'beforeend',
-      '<p class="error">일부 월별 데이터 로드 실패. 월별 탭에서 원본 보고서를 확인해 주세요.</p>'
-    );
-
+  body.overview .metric strong {
+    font-size: 24px;
   }
 
 }
 
-document.querySelectorAll('nav button').forEach(b=>
-  b.addEventListener(
-    'click',
-    ()=>show(b.dataset.month)
-  )
-);
+@media(max-width:700px) {
 
-show('all');
+  main {
+    padding: 20px 12px;
+  }
+
+  h1 {
+    font-size: 26px;
+  }
+
+  button {
+    padding: 10px 4px;
+  }
+
+  .metric {
+    padding: 14px;
+  }
+
+  .metric strong {
+    font-size: 24px;
+  }
+
+  th,
+  td {
+    padding: 10px;
+  }
+
+  .report-frame {
+    min-height: 500px;
+  }
+
+  body.overview main {
+    padding: 20px 14px 40px;
+  }
+
+  body.overview h1 {
+    font-size: 24px;
+  }
+
+  body.overview .metrics {
+    gap: 8px;
+  }
+
+  body.overview .metric {
+    padding: 12px;
+    min-height: 125px;
+  }
+
+  body.overview .metric strong {
+    font-size: 20px;
+  }
+
+  body.overview .metric small {
+    font-size: 11px;
+  }
+
+  .update-views-btn {
+    font-size: 10px;
+    padding: 6px 8px;
+  }
+
+}
+
+@media(max-width:420px) {
+
+  body.overview .metrics {
+    grid-template-columns: 1fr;
+  }
+
+  body.overview .metric {
+    min-height: auto;
+    padding: 16px;
+  }
+
+  body.overview .metric strong {
+    font-size: 26px;
+  }
+
+}
