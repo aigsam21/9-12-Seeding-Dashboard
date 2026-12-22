@@ -24,6 +24,7 @@ jobs:
           - September-Seeding
           - October-Seeding
           - November-Seeding
+          - December-Seeding
 
     env:
       GH_TOKEN: ${{ secrets.DASHBOARD_TOKEN }}
