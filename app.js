@@ -3,7 +3,8 @@
 const months=[
   ['09','September-Seeding'],
   ['10','October-Seeding'],
-  ['11','November-Seeding']
+  ['11','November-Seeding'],
+  ['12','December-Seeding']
 ];
 
 const base='https://aigsam21.github.io/';
@@ -286,7 +287,7 @@ async function show(month){
 
     section(
       '01',
-      '9–11월 통합 현황',
+      '9–12월 통합 현황',
       `
       <div class="metrics">
         ${card('월별 콘텐츠 합계',sum(1),'black')}
